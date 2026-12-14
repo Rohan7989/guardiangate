@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}School Staff Dashboard — GuardianGate{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h2>School Staff Gate Portal — {{ user.name }}</h2>
+  <p class="muted">Initiate gate verification requests when an authorized person arrives, compare uploaded photos, verify confirmations, and complete pickups.</p>
+</div>
+
+<div class="card">
+  <h3>Create Gate Pickup Request (Staff-Initiated)</h3>
+  <form method="POST" action="{{ url_for('staff_create_request') }}" class="grid-2" style="align-items: end;">
+    <div class="form-group" style="margin-bottom: 0;">
+      <label for="staff_child">Select Child</label>
+      <select id="staff_child" name="child_id" required>
+        <option value="">-- Choose Child --</option>
+        {% for c in children %}
+          <option value="{{ c.child_id }}">{{ c.name }} ({{ c.class_name }}) — Parent: {{ c.parent.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="form-group" style="margin-bottom: 0;">
+      <label for="staff_person">Select Authorized Pickup Person</label>
+      <select id="staff_person" name="person_id" required>
+        <option value="">-- Choose Pickup Person --</option>
+        {% for p in pickup_persons %}
+          <option value="{{ p.person_id }}">{{ p.name }} ({{ p.relationship_to_child }}) — Parent: {{ p.parent.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div>
+      <button type="submit" class="btn btn-primary">Start Gate Verification</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <h3>All Pickup Requests</h3>
+  {% if requests %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Child & Parent</th>
+            <th>Pickup Person & Photo</th>
+            <th>Confirmations</th>
+            <th>Status</th>
+            <th>Staff Actions & Gate Link</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in requests %}
+            {% set gate_url = url_for('gate_confirm', token=r.gate_token, _external=True) %}
+            <tr>
+              <td>#{{ r.request_id }}<br /><span class="muted">{{ r.initiated_by }}</span></td>
+              <td>
+                <strong>{{ r.child.name }}</strong> ({{ r.child.class_name }})<br />
+                <span class="muted">Parent: {{ r.child.parent.name }}</span>
+              </td>
+              <td>
+                {% if r.pickup_person.photo_data %}
+                  <img class="avatar-sm" src="{{ r.pickup_person.photo_data }}" alt="{{ r.pickup_person.name }}" /><br />
+                {% else %}
+                  <span class="muted">No uploaded photo</span><br />
+                {% endif %}
+                <strong>{{ r.pickup_person.name }}</strong> ({{ r.pickup_person.relationship_to_child }})<br />
+                <span class="muted">{{ r.pickup_person.phone }}</span>
+              </td>
+              <td>
+                Parent: <strong>{{ r.confirmation.parent_status if r.confirmation else 'Pending' }}</strong><br />
+                Person: <strong>{{ r.confirmation.person_status if r.confirmation else 'Pending' }}</strong>
+              </td>
+              <td>
+                {% set st = r.status %}
+                <span class="badge {% if st == 'Completed' %}badge-completed{% elif st == 'Confirmed' %}badge-confirmed{% elif st == 'Rejected' %}badge-rejected{% else %}badge-waiting{% endif %}">
+                  {{ st }}
+                </span>
+                {% if r.completed_at %}
+                  <div class="muted">{{ r.completed_at.strftime('%Y-%m-%d %H:%M') }}</div>
+                {% endif %}
+              </td>
+              <td>
+                {% if r.status != 'Completed' %}
+                  <form method="POST" action="{{ url_for('staff_request_action', request_id=r.request_id) }}" class="btn-row">
+                    {% if r.status == 'Confirmed' %}
+                      <button type="submit" name="action" value="complete" class="btn btn-primary btn-sm">Mark Completed</button>
+                    {% endif %}
+                    <button type="submit" name="action" value="reject" class="btn btn-danger btn-sm">Reject</button>
+                  </form>
+                {% endif %}
+                <div class="gate-link-box">
+                  <span class="muted">Hand over / Open Gate Screen:</span><br />
+                  <a href="{{ gate_url }}" target="_blank">Open Pickup Person Confirmation</a>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No pickup requests yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

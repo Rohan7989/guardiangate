@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block title %}Parent Dashboard — GuardianGate{% endblock %}
+
+{% block content %}
+<div class="card">
+  <h2>Parent Portal — {{ user.name }}</h2>
+  <p class="muted">Manage children, upload authorized pickup persons with reference photos, initiate pickup requests, and track notifications.</p>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h3>1. Add Child</h3>
+    <form method="POST" action="{{ url_for('add_child') }}">
+      <div class="form-group">
+        <label for="child_name">Child Name</label>
+        <input id="child_name" name="name" type="text" required placeholder="e.g., Aarav Rao" />
+      </div>
+      <div class="grid-2" style="gap: 0.6rem;">
+        <div class="form-group">
+          <label for="age">Age</label>
+          <input id="age" name="age" type="number" min="2" max="18" required placeholder="8" />
+        </div>
+        <div class="form-group">
+          <label for="class_name">Class & Section</label>
+          <input id="class_name" name="class_name" type="text" required placeholder="3rd Std - B" />
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary">Save Child</button>
+    </form>
+
+    <hr style="margin: 1rem 0; border: 0; border-top: 1px solid var(--border);" />
+    <h3 style="font-size: 0.98rem;">Registered Children ({{ children|length }})</h3>
+    {% if children %}
+      <ul style="padding-left: 1.1rem; font-size: 0.9rem;">
+        {% for c in children %}
+          <li><strong>{{ c.name }}</strong> — Age {{ c.age }}, {{ c.class_name }}</li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">No children added yet.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h3>2. Add Authorized Pickup Person & Photo</h3>
+    <form method="POST" action="{{ url_for('add_pickup_person') }}" enctype="multipart/form-data">
+      <div class="form-group">
+        <label for="person_name">Pickup Person Name</label>
+        <input id="person_name" name="name" type="text" required placeholder="e.g., Suresh Rao" />
+      </div>
+      <div class="grid-2" style="gap: 0.6rem;">
+        <div class="form-group">
+          <label for="person_phone">Phone Number</label>
+          <input id="person_phone" name="phone" type="text" required placeholder="9845005566" />
+        </div>
+        <div class="form-group">
+          <label for="relationship">Relationship</label>
+          <input id="relationship" name="relationship" type="text" value="Guardian" placeholder="Grandfather / Uncle" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="photo">Reference Photo (PNG, JPG, WEBP)</label>
+        <input id="photo" name="photo" type="file" accept=".png,.jpg,.jpeg,.webp" />
+      </div>
+      <button type="submit" class="btn btn-primary">Save Pickup Person</button>
+    </form>
+
+    <hr style="margin: 1rem 0; border: 0; border-top: 1px solid var(--border);" />
+    <h3 style="font-size: 0.98rem;">Authorized Pickup Persons ({{ pickup_persons|length }})</h3>
+    {% if pickup_persons %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Photo</th>
+              <th>Name</th>
+              <th>Relation & Phone</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in pickup_persons %}
+              <tr>
+                <td>
+                  {% if p.photo_data %}
+                    <img class="avatar-sm" src="{{ p.photo_data }}" alt="{{ p.name }}" />
+                  {% else %}
+                    <span class="muted">No photo</span>
+                  {% endif %}
+                </td>
+                <td><strong>{{ p.name }}</strong></td>
+                <td>{{ p.relationship_to_child }}<br /><span class="muted">{{ p.phone }}</span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="muted">No pickup persons added yet.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <h3>3. Create Pickup Request (Parent-Initiated)</h3>
+    <form method="POST" action="{{ url_for('parent_create_request') }}">
+      <div class="form-group">
+        <label for="req_child">Select Child</label>
+        <select id="req_child" name="child_id" required>
+          <option value="">-- Choose Child --</option>
+          {% for c in children %}
+            <option value="{{ c.child_id }}">{{ c.name }} ({{ c.class_name }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="form-group">
+        <label for="req_person">Select Authorized Pickup Person</label>
+        <select id="req_person" name="person_id" required>
+          <option value="">-- Choose Pickup Person --</option>
+          {% for p in pickup_persons %}
+            <option value="{{ p.person_id }}">{{ p.name }} ({{ p.relationship_to_child }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary">Submit Pickup Request</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+      <h3 style="margin: 0;">Notifications ({{ unread_count }} unread)</h3>
+      {% if notifications %}
+        <form method="POST" action="{{ url_for('mark_notifications_read') }}">
+          <button type="submit" class="btn btn-outline btn-sm">Mark All Read</button>
+        </form>
+      {% endif %}
+    </div>
+
+    {% if notifications %}
+      {% for n in notifications[:8] %}
+        <div class="notif-item {% if not n.is_read %}unread{% endif %}">
+          <div>{{ n.message }}</div>
+          <div class="muted">{{ n.created_at.strftime('%Y-%m-%d %H:%M') }}</div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p class="muted">No notifications yet.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <h3>Pickup Requests & Verification Status</h3>
+  {% if requests %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Child</th>
+            <th>Pickup Person</th>
+            <th>Initiated By</th>
+            <th>Confirmations</th>
+            <th>Status</th>
+            <th>Gate Link & Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in requests %}
+            {% set gate_url = url_for('gate_confirm', token=r.gate_token, _external=True) %}
+            <tr>
+              <td>#{{ r.request_id }}</td>
+              <td><strong>{{ r.child.name }}</strong><br /><span class="muted">{{ r.child.class_name }}</span></td>
+              <td>
+                {% if r.pickup_person.photo_data %}
+                  <img class="avatar-sm" src="{{ r.pickup_person.photo_data }}" alt="{{ r.pickup_person.name }}" /><br />
+                {% endif %}
+                <strong>{{ r.pickup_person.name }}</strong><br />
+                <span class="muted">{{ r.pickup_person.phone }}</span>
+              </td>
+              <td>{{ r.initiated_by|capitalize }}</td>
+              <td>
+                Parent: <strong>{{ r.confirmation.parent_status if r.confirmation else 'Pending' }}</strong><br />
+                Person: <strong>{{ r.confirmation.person_status if r.confirmation else 'Pending' }}</strong>
+              </td>
+              <td>
+                {% set st = r.status %}
+                <span class="badge {% if st == 'Completed' %}badge-completed{% elif st == 'Confirmed' %}badge-confirmed{% elif st == 'Rejected' %}badge-rejected{% else %}badge-waiting{% endif %}">
+                  {{ st }}
+                </span>
+              </td>
+              <td>
+                {% if r.status != 'Completed' %}
+                  <form method="POST" action="{{ url_for('parent_respond_request', request_id=r.request_id) }}" class="btn-row">
+                    <button type="submit" name="decision" value="Confirmed" class="btn btn-primary btn-sm">Confirm</button>
+                    <button type="submit" name="decision" value="Rejected" class="btn btn-danger btn-sm">Reject</button>
+                  </form>
+                {% endif %}
+                <div class="gate-link-box">
+                  <span class="muted">No-Login Gate URL:</span><br />
+                  <a href="{{ gate_url }}" target="_blank">{{ gate_url }}</a>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="muted">No pickup requests yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

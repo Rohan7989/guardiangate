@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Register — GuardianGate{% endblock %}
+
+{% block content %}
+<div class="card auth-box">
+  <h2>Create Account</h2>
+  <p class="muted" style="margin-bottom: 1rem;">Choose your role below to register as a Parent or School Staff.</p>
+
+  <form method="POST" action="{{ url_for('register') }}">
+    <div class="form-group">
+      <label>Select Role</label>
+      <div class="role-checklist">
+        <label class="role-option">
+          <input type="radio" name="role" value="parent" checked />
+          <span>Parent</span>
+        </label>
+        <label class="role-option">
+          <input type="radio" name="role" value="staff" />
+          <span>School Staff</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="name">Full Name</label>
+      <input id="name" name="name" type="text" required placeholder="Full name" />
+    </div>
+
+    <div class="form-group">
+      <label for="phone">Contact Number</label>
+      <input id="phone" name="phone" type="text" required placeholder="10-digit mobile number" />
+    </div>
+
+    <div class="form-group">
+      <label for="email">Email Address</label>
+      <input id="email" name="email" type="email" required placeholder="you@example.com" />
+    </div>
+
+    <div class="form-group">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" required minlength="6" placeholder="Minimum 6 characters" />
+    </div>
+
+    <button type="submit" class="btn btn-primary" style="width: 100%;">Register</button>
+  </form>
+
+  <p class="muted" style="margin-top: 1rem; text-align: center;">
+    Already registered? <a href="{{ url_for('login') }}">Login here</a>
+  </p>
+</div>
+{% endblock %}

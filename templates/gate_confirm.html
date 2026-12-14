@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Pickup Person Confirmation — GuardianGate{% endblock %}
+
+{% block content %}
+<div class="card auth-box" style="max-width: 520px;">
+  <h2>Pickup Person Confirmation</h2>
+  <p class="muted" style="margin-bottom: 1rem;">No login required. Confirm or reject this pickup request at the school gate.</p>
+
+  <div style="display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem;">
+    {% if req.pickup_person.photo_data %}
+      <img class="avatar-lg" src="{{ req.pickup_person.photo_data }}" alt="{{ req.pickup_person.name }}" />
+    {% endif %}
+    <div>
+      <div><strong>Pickup Person:</strong> {{ req.pickup_person.name }} ({{ req.pickup_person.relationship_to_child }})</div>
+      <div><strong>Child:</strong> {{ req.child.name }} — {{ req.child.class_name }}</div>
+      <div><strong>Parent:</strong> {{ req.child.parent.name }}</div>
+      <div><strong>Request Status:</strong> {{ req.status }}</div>
+    </div>
+  </div>
+
+  <div class="card" style="background: var(--bg); padding: 0.85rem; margin-bottom: 1rem;">
+    <div><strong>Parent Confirmation:</strong> {{ req.confirmation.parent_status if req.confirmation else 'Pending' }}</div>
+    <div><strong>Pickup Person Confirmation:</strong> {{ req.confirmation.person_status if req.confirmation else 'Pending' }}</div>
+  </div>
+
+  {% if req.status != 'Completed' %}
+    <form method="POST" action="{{ url_for('gate_confirm', token=req.gate_token) }}" class="btn-row">
+      <button type="submit" name="decision" value="Confirmed" class="btn btn-primary" style="flex: 1;">
+        Confirm Pickup
+      </button>
+      <button type="submit" name="decision" value="Rejected" class="btn btn-danger" style="flex: 1;">
+        Reject
+      </button>
+    </form>
+  {% else %}
+    <div class="flash success">This pickup has been marked as Completed.</div>
+  {% endif %}
+</div>
+{% endblock %}
